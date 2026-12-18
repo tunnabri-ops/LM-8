@@ -1,0 +1,10 @@
+{
+  "name": "lm-8",
+  "version": "1.0.0",
+  "description": "A cinematic launch film from a JSON file: scenes, easing, captions, storyboard and one self-contained playable HTML file. Zero dependencies.",
+  "license": "MIT",
+  "bin": { "lm8": "src/cli.js" },
+  "scripts": { "start": "node src/cli.js serve", "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "keywords": ["launch-video", "motion-design", "video-from-code", "storyboard", "captions", "mcp", "ai-agents", "zero-dependency"]
+}
