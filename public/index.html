@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LM-8 studio</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b0e16;color:#e8ecf4}
+header{padding:16px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:0}
+main{display:grid;grid-template-columns:minmax(320px,1fr) 1.4fr;gap:16px;padding:0 20px 20px}@media(max-width:900px){main{grid-template-columns:1fr}}
+textarea{width:100%;height:52vh;background:#111625;color:#dbe4ff;border:1px solid #26304d;border-radius:12px;padding:12px;font:13px ui-monospace,monospace}
+button,select,input{background:#1a2238;color:#fff;border:1px solid #2c3a5f;border-radius:9px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button:hover{background:#243154}
+iframe{width:100%;aspect-ratio:16/9;border:1px solid #26304d;border-radius:12px;background:#000}
+#report{white-space:pre-wrap;background:#111625;border:1px solid #26304d;border-radius:12px;padding:12px;min-height:64px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.muted{opacity:.65;font-size:13px}
+</style></head><body>
+<header><h1>LM-8 studio</h1><span class="muted">A launch film from JSON. Local only — nothing leaves this machine.</span></header>
+<main>
+<section>
+<div class="row">
+<select id="template"><option>product-launch</option><option>feature-drop</option><option>stat-story</option></select>
+<input id="name" value="Aurora Notes" aria-label="Product name">
+<input id="tagline" value="Notes that organise themselves." aria-label="Tagline" style="flex:1">
+<button id="fromBrief">Start from brief</button>
+</div>
+<textarea id="json" spellcheck="false" aria-label="Film project JSON"></textarea>
+<div class="row"><button id="validate">Validate</button><button id="preview">Preview film</button>
+<button id="download">Download film.html</button><button id="board">Storyboard</button></div>
+<div id="report">Edit the JSON, then validate or preview.</div>
+</section>
+<section><iframe id="frame" title="Film preview"></iframe><div id="svg" style="margin-top:12px;overflow:auto"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const project=()=>JSON.parse($('json').value);
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.json()).error||r.status);return r}
+async function brief(){const r=await post('/api/template',{template:$('template').value,brief:{name:$('name').value,tagline:$('tagline').value,
+features:[{title:'Capture in one keystroke',sub:'From any app, without breaking flow.'},{title:'Sorted before you ask',sub:'Projects, people and dates, filed automatically.'},{title:'Private by default',sub:'Everything stays on your device.'}],cta:'Try Aurora Notes free',url:'example.com'}});
+$('json').value=JSON.stringify(await r.json(),null,2);preview()}
+async function preview(){try{const r=await post('/api/build',{project:project()});$('frame').srcdoc=await r.text()}catch(e){$('report').textContent='Error: '+e.message}}
+$('fromBrief').onclick=brief;$('preview').onclick=preview;
+$('validate').onclick=async()=>{try{const r=await(await post('/api/validate',{project:project()})).json();
+$('report').textContent='Score '+r.score+'/100 · '+r.scenes+' scenes · '+r.totalSeconds+'s\n'
++r.errors.map(e=>'ERROR '+e).concat(r.warnings.map(w=>'warn  '+w)).join('\n')||'clean'}catch(e){$('report').textContent='Error: '+e.message}};
+$('download').onclick=async()=>{const r=await post('/api/build',{project:project()});
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await r.text()],{type:'text/html'}));a.download='film.html';a.click()};
+$('board').onclick=async()=>{const r=await post('/api/storyboard',{project:project()});$('svg').innerHTML=await r.text()};
+brief();
+</script></body></html>
